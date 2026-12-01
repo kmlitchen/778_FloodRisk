@@ -787,5 +787,10 @@
         panelLegend.hidden = !showLegend;
     });
 
+    // close info tip if map selection is made:
+    view.on("click", () => {
+    if (infoTip.expanded) {infoTip.collapse();}
+    });
+
     //////////////////// the end ////////////////////
 });
