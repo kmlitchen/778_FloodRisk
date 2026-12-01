@@ -1,0 +1,160 @@
+/* 
+Katie Litchen GEOG 778 Prj 
+Updated 30Nov2026 
+
+/*
+Esri Style Overrides: 
+
+/* make layer list check-boxes vs eye-balls */
+.esri-layer-list .esri-icon-non-visible::before {
+  content: "\e610" !important;
+}
+.esri-layer-list .esri-icon-visible::before {
+  content: "\e611" !important;
+}
+/* remove outline around map element when clicked/dragged */
+.esri-view .esri-view-surface:focus::after {
+  outline: none !important;
+}
+
+/*
+Site Styles: 
+
+/* entire site */
+.site {
+  display: flex;
+  flex-flow: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* header panel */
+.site--header {
+  display: flex;
+  flex-flow: row;
+  justify-content: center;
+  align-items: center;
+  height: 40px;
+  width: 100%;
+  background-color: #6baed6;
+}
+
+/* header title */
+.site--header-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  font-size: 20px;
+  font-weight: 500;
+  margin-left: 2.5rem;
+  color: whitesmoke;
+}
+
+/* map view */
+.site--view {
+  overflow: hidden;
+  width: 100%;
+  height: calc(100% - 40px); 
+}
+
+/*
+Side Panel Styles: 
+
+/* panel bar */
+#side-panel {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  bottom: 0;
+  padding: 0;
+  margin: 0;
+  background-color: #6baed6;
+  width: 300px;
+  margin-left: -280px;
+}
+
+/* expanded panel background */
+#side-panel-content {
+  position: absolute;
+  left: 0.1em;
+  top: 0;
+  right: 20px;
+  bottom: 0;
+  padding: 0;
+  margin: 0;
+  /* background-color: #bff0e8; */
+  background-color: #6baed6;/* #4292c6; */
+  opacity: 1;
+}
+
+/* panel bar expand button */
+#panel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: whitesmoke;
+  width: 20px;
+  height: 100%;
+  float: right;
+  font-size: 40px;
+  font-weight: 200;
+  background-color: var(--main-bg-color);
+  cursor: pointer;
+}
+
+/* view toggles inside panel */
+#toggle-control calcite-segmented-control-item {
+  /* position: flex;
+  left: 45.5 em; */
+  --calcite-ui-brand: #4291c6a6; /* background color for selected button */
+  --calcite-ui-foreground-1: #9ecae1c2; /* background color for unselected button */
+  --calcite-ui-foreground-2: #eef2f7; /* unselected button hover color */
+}
+
+#toggle-control {
+  position: absolute;
+  left: 2%;
+  width: 98%;
+}
+
+/* legend display within toggle */
+#legend-content {
+  position: absolute;
+  left: 2%;
+  top: 40px;
+  right: 0px;
+  bottom: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 1;
+}
+
+/* map layer display within toggle */
+#layer-content {
+  position: absolute;
+  left: 2%;
+  top: 40px;
+  right: 0px;
+  bottom: 0;
+  padding: 0;
+  margin: 0;
+  background-color: #6baed6; 
+  opacity: 1;
+}
+
+/* @media screen and (min-width: 880px) {
+  .app--header-search.esri-search {
+    width: 340px;
+  }
+}
+@media screen and (min-width: 1280px) {
+  .app--header-search.esri-search {
+    width: 640px;
+  }
+} */

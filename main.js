@@ -1,8 +1,9 @@
 // Katie Litchen GEOG 778 Prj
-// Updated 17Nov2026
-// "###" for placeholder code not in use but i am hoarding it anyways
+// Updated 30Nov2026
 
 // original SVI feature layer url: "https://services3.arcgis.com/ZvidGQkLaDJxRSJ2/arcgis/rest/services/CDC_ATSDR_Social_Vulnerability_Index_2022_USA/FeatureServer/2", // edited for TX scope, field updates for customization
+
+////////////////////
 
 //** ESRI Settings:
 //  esri.js modules needed: 
@@ -11,11 +12,11 @@
     "esri/config",
     // for map elements, custom basemap
     "esri/Map", "esri/views/MapView", "esri/Basemap","esri/layers/VectorTileLayer", "esri/widgets/BasemapGallery/support/LocalBasemapsSource",
-    // for all widgets used
+    // for esri widgets
     "esri/widgets/BasemapGallery", "esri/widgets/Expand","esri/widgets/Locate","esri/widgets/Search","esri/widgets/Legend","esri/widgets/Home","esri/widgets/LayerList",
     // for esri layers
     "esri/layers/FeatureLayer","esri/layers/GroupLayer",
-    // other
+    // other modules
     "esri/core/reactiveUtils", "esri/renderers/ClassBreaksRenderer",
     ],
     // add all modules to fx - 
@@ -27,7 +28,7 @@
     ////////////////////
 
 //** Basic Map Elements: 
-    // tile layer to hold custom basemap: topo-vector split w/ label sandwich
+    // tile layer to hold custom basemap: topo-vector split w/ label sandwich <- code shell for creating basemap sandwich
     const topoBasemap = new Basemap({
     baseLayers: [new vectorTileLayer({portalItem: { id: "4089fb89a3314f67ac69528608c8c614"}})],
     referenceLayers: [new vectorTileLayer({portalItem: { id: "928cf35778b2424db914e501a3bfb5be"}})],
@@ -36,14 +37,17 @@
     });
 
     // map element: 
-    const map = new Map({basemap: topoBasemap}); //### replaces topo-vector
+    const map = new Map({basemap: topoBasemap}); // replaces topo-vector w/ custom tile layer for label sandwich
         
     // map view + properties:
+    const defaultPadding = 20; // used later for side panel settings
+
     const view = new MapView({  
     map: map,
     center: [-95.36, 29.76], // Scaled to HTX
     zoom: 10,                 
     container: "Map", // div element
+    padding: {left: defaultPadding}, // buffer for side-panel
     constraints: {minScale: 100, maxScale: 600000,}, // limiting max scale (instead of map extent) to keep focus around HTX
     });      
     
@@ -52,19 +56,10 @@
 //** Widgets and Customization:
     // move +/- zoom buttons:
     view.ui.move("zoom", "bottom-right");
-
-    // ### code template for custom basemap label sandwich
-    // community, charted territory, navigation, and antique are all single layer vector basemaps
-    // ^ would require custom vector tile style editor replacement for each to render labels on top of layers... time intensive, low reward upgrade
-    // const topoBasemap = new Basemap({
-    // baseLayers: [new vectorTileLayer({portalItem: { id: "4089fb89a3314f67ac69528608c8c614"}})],
-    // referenceLayers: [new vectorTileLayer({portalItem: { id: "928cf35778b2424db914e501a3bfb5be"}})],
-    // thumbnailUrl: Basemap.fromId("topo-vector").thumbnailUrl,
-    // title: "Topographic",
-    // });
-
-    
+   
     // basemap ids for custom basemap gallery: 
+    // community, charted territory, navigation, and antique are all single layer vector basemaps so labels render below layers
+    // ^ would require custom vector tile style editor replacement for each to render labels on top of layers... time intensive, low reward upgrade
     const chartedTerritoryBasemap = new Basemap({id: "charted-territory", portalItem: {id: "303e75b27af043fd835c981ab9accf84"}});
     const communityBasemap = new Basemap({id: "community", portalItem: {id: "184f5b81589844699ca1e132d007920e"}});
     const humanGRGBasemap = new Basemap({id: "human-grg", portalItem: {id: "6a6bf92e7824417db632aa1d058a13b4"}});
@@ -96,6 +91,7 @@
     const basemapExpand = new Expand({ // put basemap gallery widget in an expandable tab 
         view: view,
         content: basemapGallery,
+        group: "top-right-tools", // group w/ layer list so only one can be expanded at a time
         expandTooltip: "Select Basemap", // text displayed on hover
     });
     view.ui.add(basemapExpand, "top-right"); //set expandable tab location
@@ -111,24 +107,41 @@
     view: view
     });
     view.ui.add(locate, "bottom-left"); // set locate button location
-
+    
     // reset default view widget:
     const reset = new Home({
-        view: view
+        view: view,
     })
     view.ui.add(reset, "bottom-left") // set reset button location
 
     // layer-toggle widget:
     const layerList = new LayerList({
         view: view,
-        listItemCreatedFunction: (event) => { // Expand all group layers by default
+        container: "layer-content", // html container -> inserts layers into div in side panel content
+        listItemCreatedFunction: (event) => { // sets default conditions for layer list groups
             const { item } = event;
-        if (item.layer.type === "group") {item.open = true;}
-        }
+        if (item.layer.title === "Census Tract Demographics") // overall demographic group layer open by default
+            {item.open = true;}
+        if (item.layer.title === "Census Tract Demographics") { // overall demographic group layer sub-layers collapse if parent not checked
+        reactiveUtils.watch(
+          () => item.layer.visible,
+          (isVisible) => {
+            if (isVisible) {item.open = true;}
+            else { item.open = false;}
+          });}
+        if (item.layer.title === "Demographic Categories") { // choropleth option sub-layers collapse if parent not checked
+        reactiveUtils.watch(
+          () => item.layer.visible,
+          (isVisible) => {
+            if (isVisible) {item.open = true;}
+            else { item.open = false;}
+          });}
+        },
     });
     const layerExpand = new Expand({ // put layer-toggle widget in an expandable tab 
         view: view,
         content: layerList,
+        group: "top-right-tools", // group w/ basemap gallery so only one can be expanded at a time
         expandTooltip: "Select Layers", // title display on hover
     });
     view.ui.add(layerExpand, "top-right"); // set layer-toggle button location
@@ -167,7 +180,7 @@
         symbol: {
             type: "simple-fill",
             color: "#034e7b",
-            style: "diagonal-cross", // hashing in this renderer for legend display
+            style: "diagonal-cross", // hashing (vs color) in this renderer b/c used for legend display
             outline: null // remove polygon outline
         }
         }]
@@ -182,7 +195,7 @@
         value: "Area with Reduced Risk Due to Levee",
         symbol: {
             type: "simple-fill",
-            color: "#a6bddb", // color only in this layer
+            color: "#a6bddb", // color for levee zones (to render w/ hashing from previous renderer)
             outline: null // remove polygon outline
         }
         }]
@@ -198,7 +211,7 @@
     listMode: "hide", // removes child layer from layer toggle widget
     }); 
 
-    // flood hazard feature layer 2 - color + hashing:
+    // flood hazard feature layer 2 - color + hashing for levee zones:
     const floodLayerPattern = new FeatureLayer({ // all settings to match flood layer 1
     url: "https://services5.arcgis.com/7weheFjxuNkGGiZi/arcgis/rest/services/USA_Flood_Hazard_Areas_view/FeatureServer",
     renderer: floodRendererPattern,
@@ -212,7 +225,7 @@
     // combine into one flood layer:
     const floodLayer = new GroupLayer({
         title: "FEMA Flood Hazard Areas",
-        visibilityMode: "independent", // "independent" for both to show/hide with the parent, "exclusive" for radio-button style
+        visibilityMode: "independent", // sub-layers not shown, selectable for group layer
         layers: [floodLayerPattern, floodLayerColor]
     });
 
@@ -221,14 +234,14 @@
 //** Demographic Feature Layer - Census Tracts, SVI: 
     //**Popups:
     //popup content - entire tract overview:
-    const overallTractPopup = {
+    const overallTractPopup = { // pop-ups to use "SVI" fields in feature layer to display N/A polygons 
     "title": "<b>{Tract}</b>", // census tract ID
-    "content": "Total Population: <b>{E_TOTPOP}</b> people <br> Tract Size: <b>{AREA_SQMI}</b> square miles <br> Population Density: <b>{Density}</b> people per square mile <br><br> "+ //{COUNTY} <br> list county or nah?
+    "content": "Total Population: <b>{E_TOTPOP}</b> people <br> Tract Size: <b>{AREA_SQMI}</b> square miles <br> Population Density: <b>{Density}</b> people per square mile <br><br> " + 
     "<b>Social Vulnerability Index (SVI):</b><br> Composite Percentile Ranking: <b>{Overall_SVI}</b><br><br>" +
     "<b>SVI Component (Theme) Rankings:</b> <br> Socioeconomic Status:<b> {SVI_1}</b><br> Household Characteristics:<b> {SVI_2} </b> <br> Racial & Ethnic Minority Status:<b> {SVI_3} </b><br> Housing Type & Transportation:<b> {SVI_4} </b><br>" +
     "<br> <i>Percentile ranking values range from 0 to 1 with higher values indicating greater vulnerability." +
     "<p><span style='font-size: x-small;'> <br> Data From the Centers for Disease Control and Prevention and Agency for Toxic Substances and Disease Registry 2022 Social Vulnerability Index. Percentile rankings based on national results.</span></p>",
-    fieldInfos: [
+    fieldInfos: [ // format fields pulled from feature layer
     {fieldName: "Density", format: {places: 0, digitSeparator: true}}, // places: rounding precision, separator: commas in digits > 1000
     {fieldName: "E_TOTPOP", format: {digitSeparator: true}},
     {fieldName: "AREA_SQMI", format: {places:2}},
@@ -241,13 +254,13 @@
     }; 
 
     //popup content - overall SVI score:
-    const compositeSVIPopup = { // same template as "overall" w/o pop details
-    "title": "<b>{Tract}</b>", // census tract ID
+    const compositeSVIPopup = { // same template as "overall" w/o population details
+    "title": "<b>{Tract}</b>", 
     "content": "<b>Social Vulnerability Index (SVI):</b><br> Composite SVI Score: <b>{Overall_SVI}</b><br><br>" +
     "<b>SVI Theme Component Scores:</b> <br> Socioeconomic Status:<b> {SVI_1}</b><br> Household Characteristics:<b> {SVI_2} </b> <br> Racial & Ethnic Minority Status:<b> {SVI_3} </b><br> Housing Type & Transportation:<b> {SVI_4} </b><br>" +
     "<br> <i>Percentile ranking values range from 0 to 1 with higher values indicating greater vulnerability." +
     "<p><span style='font-size: x-small;'><br> Data From the Centers for Disease Control and Prevention and Agency for Toxic Substances and Disease Registry 2022 Social Vulnerability Index. Percentile rankings based on national results.</span></p>",
-    fieldInfos: [
+    fieldInfos: [ // format fields pulled from feature layer
     {fieldName: "Overall_SVI", format: {places:2}},
     {fieldName: "SVI_1", format: {places:2}},
     {fieldName: "SVI_2", format: {places:2}},
@@ -257,14 +270,14 @@
     };
 
     //popup content - SVI theme 1, socioeconomic:
-    const theme1SVIPopup = { // same template as "overall" w/o pop details
-    "title": "<b>{Tract}</b>", // census tract ID
+    const theme1SVIPopup = { // same theme-specific pop-up template for themes 1,2,4
+    "title": "<b>{Tract}</b>", 
     "content": " <b>Theme 1 - Socioeconomic Status: </b><br>SVI Percentile Ranking: <b>{SVI_1}</b><br><br>" +
     "<b>Detailed Demographics:</b> <br><i> Percentage of the population:</i>" +
     "<br> Living \u2265 150% below poverty level:<b> {expression/POV150}%</b> <br> Unemployed (age 16+):<b> {expression/UNEMP}%</b> <br> Spending \u2265 30% of income on housing:<b> {expression/HBURD}%</b> <br> Without high school diploma (age 25+):<b> {expression/NOHSDP}%</b> <br> Without health insurance:<b> {expression/UNINSUR}%</b><br>" +
     "<br> <i>Percentile ranking values range from 0 to 1 with higher values indicating greater vulnerability."+
     "<p><span style='font-size: x-small;'> <br> CDC/ATSDR 2022 SVI and U.S. Census variables from the 5-year American Community Survey (ACS). SVI percentile ranking based on national results.</span></p>",
-    expressionInfos: [
+    expressionInfos: [ // define expressions for calculating from fields in feature layer
     {name: "POV150", expression: "Round(($feature.E_POV150 / $feature.E_TOTPOP) * 100, 1)"},
     {name: "UNEMP", expression: "Round(($feature.E_UNEMP / $feature.E_TOTPOP) * 100, 1)"},
     {name: "HBURD", expression: "Round(($feature.E_HBURD / $feature.E_TOTPOP) * 100, 1)"},
@@ -275,14 +288,14 @@
     };
 
     //popup content - SVI theme 2, household characteristics:
-    const theme2SVIPopup = { // same template as "overall" w/o pop details
-    "title": "<b>{Tract}</b>", // census tract ID
+    const theme2SVIPopup = { // same theme-specific pop-up template for themes 1,2,4
+    "title": "<b>{Tract}</b>", 
     "content": " <b>Theme 2 - Household Characteristics: </b><br>SVI Percentile Ranking: <b>{SVI_2}</b><br><br>" +
     "<b>Detailed Demographics:</b> <br><i> Percentage of the population:</i>" +
     "<br> Aged 65 & older:<b> {expression/AGE65}%</b> <br> Aged 17 & younger:<b> {expression/AGE17}%</b> <br> With a disability:<b> {expression/DISABL}%</b> <br> Single-parent households:<b> {expression/SNGPNT}%</b> <br> With limited English language proficiency:<b> {expression/LIMENG}%</b><br>" +
     "<br> <i>Percentile ranking values range from 0 to 1 with higher values indicating greater vulnerability."+
     "<p><span style='font-size: x-small;'> <br> CDC/ATSDR 2022 SVI and U.S. Census variables from the 5-year American Community Survey (ACS). SVI percentile ranking based on national results.</span></p>",
-    expressionInfos: [
+    expressionInfos: [ // define expressions for calculating from fields in feature layer
     {name: "AGE65", expression: "Round(($feature.E_AGE65 / $feature.E_TOTPOP) * 100, 1)"},
     {name: "AGE17", expression: "Round(($feature.E_AGE17 / $feature.E_TOTPOP) * 100, 1)"},
     {name: "DISABL", expression: "Round(($feature.E_DISABL / $feature.E_TOTPOP) * 100, 1)"},
@@ -293,8 +306,8 @@
     };
 
     //popup content - SVI theme 3, race/ethnicity:
-    const theme3SVIPopup = { // same template as "overall" w/o pop details
-    "title": "<b>{Tract}</b>", // census tract ID
+    const theme3SVIPopup = { // theme 3 has unique pop-up structure
+    "title": "<b>{Tract}</b>", 
     "content": " <b>Theme 3 - Racial & Ethnic Minority Status: </b><br>SVI Percentile Ranking: <b>{SVI_3}</b><br><br>" +
     "<b>Detailed Demographics:</b> <br><i> Percentage of the population:</i>" +
     "<br> With racial/ethnic minority status:<b> {expression/MINRTY}%</b> <br>" +
@@ -306,14 +319,14 @@
     };
 
     //popup content - SVI theme 4, housing and transportation:
-    const theme4SVIPopup = { // same template as "overall" w/o pop details
+    const theme4SVIPopup = { // same theme-specific pop-up template for themes 1,2,4
     "title": "<b>{Tract}</b>", // census tract ID
     "content": " <b>Theme 4 - Housing Type & Transportation: </b><br>SVI Percentile Ranking: <b>{SVI_4}</b><br><br>" +
     "<b>Detailed Demographics:</b> <br><i> Percentage of the population:</i> <br> Living in in group quarters:<b> {expression/GROUPQ}%</b>"+ 
     "<br><br><i> Percentage of households:</i> <br> In structures with \u2265 10 units:<b> {expression/MUNIT}%</b> <br> In mobile homes:<b> {expression/MOBILE}%</b> <br> With more people than rooms:<b> {expression/CROWD}%</b> <br> With no vehicle available:<b> {expression/NOVEH}%</b><br>" +
     "<br> <i>Percentile ranking values range from 0 to 1 with higher values indicating greater vulnerability."+
     "<p><span style='font-size: x-small;'> <br> CDC/ATSDR 2022 SVI and U.S. Census variables from the 5-year American Community Survey (ACS). SVI percentile ranking based on national results.</span></p>",
-    expressionInfos: [
+    expressionInfos: [ // define expressions for calculating from fields in feature layer
     {name: "GROUPQ", expression: "Round(($feature.E_GROUPQ / $feature.E_TOTPOP) * 100, 1)"},
     {name: "MUNIT", expression: "Round(($feature.E_MUNIT / $feature.E_HH) * 100, 1)"},
     {name: "MOBILE", expression: "Round(($feature.E_MOBILE / $feature.E_HH) * 100, 1)"},
@@ -324,12 +337,12 @@
     };
 
     //popup content - population density:
-    const densityPopup = {
-    "title": "<b>{Tract}</b>", // census tract ID
+    const densityPopup = { //population density has unique pop-up structure
+    "title": "<b>{Tract}</b>", 
     "content": "<b>Population Density:</b><br> <b>{Density}</b> people per square mile <br><br>" +
     "Total Population: <b>{E_TOTPOP}</b> people <br> Tract Size: <b>{AREA_SQMI}</b> square miles <br>"+ 
     "<p><span style='font-size: x-small;'> <br> <i> 2022 U.S. Census variables from the 5-year American Community Survey (ACS).</span></p>",
-    fieldInfos: [
+    fieldInfos: [ // format fields pulled from feature layer
     {fieldName: "Density", format: {places: 0, digitSeparator: true}}, // places: rounding precision, separator: commas in digits > 1000
     {fieldName: "E_TOTPOP", format: {digitSeparator: true}},
     {fieldName: "AREA_SQMI", format: {places:2}},
@@ -346,8 +359,7 @@
         outline: {           
             color: "#5e6163",   // transparent grey
             width: 0.7,           // for legend display; map width set in dynamic render,
-        }
-        }
+        }}
     };
 
     // dynamic scaling for tract polygon outlines - entire tract overview:
@@ -365,7 +377,7 @@
 
     // renderer - overall SVI score
     const compositeSVIRenderer = new ClassBreaksRenderer({
-    field: "RPL_THEMES", // <- keep field as the RPL theme for N/A tracts to display correctly
+    field: "RPL_THEMES", // <- keep field as the RPL theme here for N/A tracts to display correctly
         defaultSymbol: {type: "simple-fill", color: "#948c8c", outline: null,}, // default if null
         defaultLabel: "N/A",
         classBreakInfos: [
@@ -518,9 +530,9 @@
     url: "https://services.arcgis.com/HRPe58bUyBqyyiCt/arcgis/rest/services/SVI2022_US_tract__TX/FeatureServer", // created new hosted layer for edits
     renderer: overallTractRenderer,
     popupTemplate: overallTractPopup,
-    //minScale: 300000 // appear after 1x zoom level ### <- n/a handled in dynamic render
+    //minScale: 300000 // appear after 1x zoom level
+    //  <- n/a handled in dynamic render
     title: "Tract Boundaries & Overview",
-    //visible: false, // ### to make layer de-selected on-load
     });
 
     // census tracts feature layer - overall SVI choropleth:
@@ -586,7 +598,7 @@
     // combine choropleths into one demographic layer:
     const demoLayer = new GroupLayer({
         title: "Demographic Categories",
-        visibilityMode: "exclusive", // "exclusive" for radio-button style
+        visibilityMode: "exclusive", // sets radio-button style for sub-layers
         layers: [density, theme4SVI, theme3SVI, theme2SVI, theme1SVI, compositeSVI],
         visible: false, // layer is de-selected on-load
     });
@@ -594,37 +606,39 @@
     // combine demo layer + tract outlines into one census tract layer:
     const tractLayer = new GroupLayer({
         title: "Census Tract Demographics",
-        visibilityMode: "independent", // "independent" all layers on/off w/ group-layer parent
+        visibilityMode: "independent", // all layers on/off w/ group-layer parent
         layers: [demoLayer, overallTract]
     });
 
-//** Add Feature Layers to map:
-    //map.addMany([floodLayer_2, floodLayer]); // Layer 2 1st for legend order // ## combo layer instead
-    //map.add(demoTract_SVI); // currently rendering below the flood layer
-    map.add(tractLayer)
-    map.add(floodLayer); // ** one add many at the end, individual adds for testing/dev
-    //map.add(demoTract);
+//** Add Feature Layers to Map:
+    map.addMany([tractLayer, floodLayer]);
       
     ////////////////////
 
 //** Legend Elements:
     // legend constructor:
-    const myLegend = new Legend ({
+    const legend = new Legend ({
       view: view,
-      //layerInfos: [{layer: floodLayer},{layer: floodLayer_2, title: ""}], // ## combo layer instead
       layerInfos: [{layer: floodLayer},{layer: tractLayer},],
     });
     // put legend in expandable widget:
     const legendExpand = new Expand ({
       view: view,
-      content: myLegend,
-      expandTooltip: "Legend",
+      content: legend,
+      expandTooltip: "Open Legend",
     });
     view.ui.add(legendExpand, "top-left"); // set legend location
 
+    // separate legend instance for inserting into side-panel
+    const legend_2 = new Legend ({
+      view: view,
+      container: "legend-content", // html container -> div in side panel content
+      layerInfos: [{layer: floodLayer},{layer: tractLayer},],
+    });
+
     ////////////////////
 
-//** Watch, Reactive fx:
+//** Watch, ReactiveUtil fx, Event-Listeners:
 
     // tract overview pop-up disappears when demographic layer selected (couldn't get it to de-prioritize instead)
     reactiveUtils.watch(
@@ -641,19 +655,113 @@
     );
     });
 
+    // select demographic layer if a sub-layer is selected (if drop-down expanded and an option is picked, turn the parent layer on if it's off)
+    demoLayer.layers.forEach((sublayer) => {
+    reactiveUtils.watch(
+    () => sublayer.visible,
+    (isVisible) => {
+        if (!isVisible) return;
+        if (!demoLayer.visible) {
+        demoLayer.visible = true;
+        }}
+    );
+    });
 
+    // close open expanded widgets if pop-up is docked (top-right)
+    reactiveUtils.when(
+    () => view.popup?.visible && view.popup?.dockEnabled,
+    () => {
+        basemapExpand.expanded = false;
+        layerExpand.expanded = false;
+    });
 
+    // reject selection (pop-ups) for clicks too close to widget expanders
+    const radius = 50; 
+    
+    view.on("click", (event) => {
+    // retreive widget's DOM element 
+    const layerExpandNode = layerExpand.container 
+    const legendExpandNode = legendExpand.container
+    // reject clicks too close to layer list widget
+    if (layerExpandNode) {
+        const rect = layerExpandNode.getBoundingClientRect();
+        const viewRect = view.container.getBoundingClientRect();
+        // convert widget screen bounds relative to the MapView container
+        const left = rect.left - viewRect.left;
+        const right = rect.right - viewRect.left;
+        const top = rect.top - viewRect.top;
+        const bottom = rect.bottom - viewRect.top;
+        // locate closest point on widget's bounding box to the click
+        const closestX = Math.max(left, Math.min(event.x, right));
+        const closestY = Math.max(top, Math.min(event.y, bottom));
+        // calculate Euclidean distance in pixels
+        const distance = Math.hypot(event.x - closestX, event.y - closestY);
+        // cancel selection/hitTest if within the set radius
+        if (distance <= radius) {
+        event.stopPropagation();
+        return; 
+        }}
+    // reject clicks too close to legend widget
+    if (legendExpandNode) {
+        const rect = legendExpandNode.getBoundingClientRect();
+        const viewRect = view.container.getBoundingClientRect();
 
-    //map.basemap.load().then(() => {
-//   // Verify how the layers are split
-//   console.log("Bottom layers:", map.basemap.baseLayers.toArray());
-//   console.log("Top reference layers:", map.basemap.referenceLayers.toArray());
+        // Convert widget screen bounds relative to the MapView container
+        const left = rect.left - viewRect.left;
+        const right = rect.right - viewRect.left;
+        const top = rect.top - viewRect.top;
+        const bottom = rect.bottom - viewRect.top;
 
-  // Example: Swap out the bottom base layer while keeping the top labels
-  //const customBase = new TileLayer({ url: "https://your-custom-base-tile-url" });
-  //map.basemap.baseLayers.removeAll();
-  //map.basemap.baseLayers.add(customBase);
-//});
+        // 2. Find the closest point on the widget's bounding box to the click
+        const closestX = Math.max(left, Math.min(event.x, right));
+        const closestY = Math.max(top, Math.min(event.y, bottom));
+
+        // 3. Calculate Euclidean distance in pixels
+        const distance = Math.hypot(event.x - closestX, event.y - closestY);
+
+        // 4. Abort selection/hitTest if within the set radius
+        if (distance <= radius) {
+        event.stopPropagation();
+        return; 
+        }}
+    // normal hitTest / layer selection logic otherwise
+    view.hitTest(event).then((response) => {
+    });
+    });
+
+    // event listener for opening side panel
+    const panelButton = document.getElementById('panel-button');
+    const sidePanel = document.getElementById('side-panel');
+    let toggle = true;
+
+    panelButton?.addEventListener('click', () => {
+    if (toggle) { 
+        view.padding = {left: 300} 
+        sidePanel.style.marginLeft = `${0}px` // open if closed
+        view.ui.remove(legendExpand, "top-left") // remove on-map legend widget if panel open
+        view.ui.remove(layerExpand, "top-right") // remove on-map layer widget if panel open
+        panelButton.title = "Close Panel View"
+    } else {
+        sidePanel.style.marginLeft = `${-280}px` // close if open
+        view.ui.add(legendExpand, "top-left") // add back on-map legend widget if panel closes
+        view.ui.add(layerExpand, "top-right") // add back on-map layer widget if panel closes
+        view.padding = {left: defaultPadding}
+        panelButton.title = "Open Panel View"
+    }
+    toggle = !toggle; // reverse state after each click
+    });
+
+    // event listener for map layer & legend buttons in side panel
+    const panelToggle = document.getElementById("toggle-control");
+    const panelLayerList = document.getElementById("layer-content");
+    const panelLegend = document.getElementById("legend-content");
+
+    panelToggle.addEventListener("calciteSegmentedControlChange", (event) => {
+        const showLegend = event.target.value === "legend-content"; // legend-content is hidden by default in html
+        panelLayerList.hidden = showLegend; // control radio buttons to swap if legend is shown or hidden
+        panelLegend.hidden = !showLegend;
+    });
+
 
     //////////////////// the end ////////////////////
 });

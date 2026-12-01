@@ -1,6 +1,7 @@
-<!-- Created By: Katie Litchen 07Oct2026
-    GEOG_778 Capstone Project: Draft basemap + code shell 
-    commented code from old prj - remove for final edit-->
+<!--Created By: Katie Litchen 07Oct2026
+    GEOG_778 Capstone Project
+    Updated: 30Nov2026 
+-->
 
 <!DOCTYPE html>
 </html>
@@ -9,7 +10,7 @@
     <meta author="Katie Litchen"> 
     <title> HTX Flood</title>
 
-    <!--meta for browser (allow for mobile 1st dx)-->
+    <!-- meta for browser (allow for mobile 1st dx)-->
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no" />
     
@@ -17,7 +18,14 @@
     <link rel="stylesheet" href="https://js.arcgis.com/4.26/esri/themes/light/main.css" />
     <script src="https://js.arcgis.com/4.26/"></script>
 
-     <!-- css style for full screen map -->
+    <!-- calcite components 1.0.8 (matches ArcGIS JS 4.26) -->
+    <script type="module" src="https://js.arcgis.com/calcite-components/1.0.8/calcite.esm.js"></script>
+    <link rel="stylesheet" type="text/css" href="https://js.arcgis.com/calcite-components/1.0.8/calcite.css" />
+    
+    <!-- personal style-->
+    <link rel="stylesheet" href="style.css">
+    
+     <!-- css style default for full screen map -->
     <style>  
         html,  
         body,  
@@ -25,36 +33,40 @@
         padding: 0;
         margin: 0;  
         height: 100%;  
-        width: 100%;  
+        width: 100%; 
         }
-        /*.addRecordBtn {
-            position: absolute;
-            z-index: 10;
-            bottom: 70px;
-            left: 15px;
-            background-color: #c12700f6;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            font-size: 14px;
-            cursor: pointer;
-            text-decoration: none;
-        }
-        .addRecordBtn:hover {
-            background-color: #871400c0;
-        } */
     </style>
 
 </head>
 
 <body>
 
-    <div id = "Map"> </div> 
+    <div class="site">
+    <header class="site--header">
+      <div class="site--header-title">Houston Flood Risk Demographic Viewer</div>
+    </header>
+    
+    <div class="site--view" id="Map"></div>
+    <div id="side-panel" > 
+        <div id="panel-button" title="Open Panel View">
+            I
+        </div>
+        <div id = "side-panel-content">
+            <calcite-segmented-control id="toggle-control" width="full" appearance="solid">
+                <calcite-segmented-control-item value="layer-content" checked>Map Layers</calcite-segmented-control-item>
+                <calcite-segmented-control-item value="legend-content">Legend</calcite-segmented-control-item>
+            </calcite-segmented-control>
+
+            <!-- <arcgis-layer-list id="layer-content"></arcgis-layer-list>
+            <arcgis-legend id="legend-content"></arcgis-legend> -->
+
+            <div id = "layer-content"> </div>
+            <div id = "legend-content" hidden> </div>
+        </div>
+    </div> 
+
     <script type="text/javascript" src="main.js"></script>
 
-    <!-- put link to survey in the button  - part 8-->
-    <!--<a href="https://arcg.is/0Gbnji0"target="_blank" class="addRecordBtn">Add Incident</a>-->
 </body>
 
 </html>
