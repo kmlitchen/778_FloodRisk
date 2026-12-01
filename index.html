@@ -1,6 +1,6 @@
 <!--Created By: Katie Litchen 07Oct2026
     GEOG_778 Capstone Project
-    Updated: 30Nov2026 
+    Updated: 01Dec2026 
 -->
 
 <!DOCTYPE html>
@@ -41,7 +41,7 @@
 
 <body>
 
-    <div class="site">
+    <div id= "all-site" class="site">
     <header class="site--header">
       <div class="site--header-title">Houston Flood Risk Demographic Viewer</div>
     </header>
@@ -63,6 +63,43 @@
             <div id = "layer-content"> </div>
             <div id = "legend-content" hidden> </div>
         </div>
+
+        <div>
+            <calcite-panel id= "info-box" heading="Map Information:" style="width: 350px;"
+            description = "Explore the map to characterize demographic features relative to flood risk in the area">
+                <div style="padding: 4px 12px 12px 12px; background-color: #f7fbff;">
+                    <p style = "margin-top: 5px; background-color: #f7fbff;"> 
+                        <b>Map Options:</b>
+                        <ul style="padding-left: 10px; margin-left: 10px; margin-top: 5px; font-size: small;">
+                            <li>Select any tract to retrieve demographic details</li>
+                            <li>Access map layers & legend details via on-screen widgets or the expandable side-panel</li>
+                            <li>Add/remove layers to customize the display & visualize specific demographic categories</li>
+                        </ul>
+                        <b>For More Information:</b>
+                        <br> <i>Explore additional resources and view sources at</i>
+                        <ul style="padding-left: 10px; margin-left: 10px; margin-top: 5px; font-size: small;">
+                            <li><a href="https://www.fema.gov/flood-maps">FEMA Flood Map Information</a></li>
+                            <li><a href="https://www.atsdr.cdc.gov/place-health/php/svi/index.html">What is SVI?</a></li>
+                            <li><a href="https://www.census.gov/programs-surveys/acs.html">US Census Bureau ACS</a></li>
+                        </ul>
+                    </p>
+                </div>
+            </calcite-panel>
+        </div>
+
+        <!-- <div>
+            <calcite-panel id="info-box" heading="Map Information" style="width: 300px;">
+                <div slot="header-content" >
+                    <p style="font-size: 12px; font-weight: 600; line-height: 1.3;"> Compare and characterize demographic features relative to flood risk in the area</p>
+                </div>
+                <div style="padding: 12px; background-color: #f7fbff;">
+                    <p style="background-color: #f7fbff; margin: 0;">
+                     Click any feature on the map to inspect its attributes and status.
+                    </p>
+                </div>
+            </calcite-panel>
+        </div> -->
+            
     </div> 
 
     <script type="text/javascript" src="main.js"></script>
